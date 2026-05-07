@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hostel Management System</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; padding: 20px; background: #f4f4f9; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        h1 { color: #007bff; margin-bottom: 30px; }
+        
+        /* Button Style */
+        .btn-allocate { padding: 12px 25px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; transition: 0.3s; margin-bottom: 30px; }
+        .btn-allocate:hover { background: #218838; transform: translateY(-2px); }
+        
+        /* Table Style */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        th, td { border: 1px solid #eee; padding: 15px; text-align: center; }
+        th { background-color: #007bff; color: white; text-transform: uppercase; letter-spacing: 1px; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        
+        /* Status Colors */
+        .status-available { color: #28a745; font-weight: bold; background: #e8f5e9; padding: 5px 10px; border-radius: 20px; }
+        .status-full { color: #dc3545; font-weight: bold; background: #ffebee; padding: 5px 10px; border-radius: 20px; }
+    </style>
+</head>
+<body onload="fetchRooms()">
+
+    <div class="container">
+        <h1>Hostel Management Dashboard</h1>
+        
+        <button class="btn-allocate" onclick="allocate()">➕ Allocate Next Room</button>
+        <button onclick="resetHostel()" style="background: #6c757d; margin-left: 10px;" class="btn-allocate">🔄 Reset All</button>
+
+<script>
+async function resetHostel() {
+    if(confirm("Empty all rooms?")) {
+        await fetch('/api/students/reset', { method: 'PUT' });
+        fetchRooms();
+    }
+}
+</script>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Room Number</th>
+                    <th>Students Inside</th>
+                    <th>Max Capacity</th>
+                    <th>Current Status</th>
+                </tr>
+            </thead>
+            <tbody id="roomTableBody">
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        // 1. Function to get all rooms from the Backend
+        async function fetchRooms() {
+            try {
+                const res = await fetch('/api/students/rooms');
+                const rooms = await res.json();
+                const tableBody = document.getElementById('roomTableBody');
+                
+                tableBody.innerHTML = ''; // Clear the table first
+
+                rooms.forEach(r => {
+                    // Determine class based on status
+                    const statusClass = r.status === 'Full' ? 'status-full' : 'status-available';
+                    
+                    tableBody.innerHTML += `
+                        <tr>
+                            <td><strong>${r.roomNumber}</strong></td>
+                            <td>${r.occupied}</td>
+                            <td>${r.capacity}</td>
+                            <td><span class="${statusClass}">${r.status}</span></td>
+                        </tr>
+                    `;
+                });
+            } catch (error) {
+                console.error("Error loading rooms:", error);
+            }
+        }
+
+        // 2. Function to trigger the Allocation Logic
+        async function allocate() {
+            try {
+                const res = await fetch('/api/students/allocate', { method: 'POST' });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    alert("Success! " + data.message + " (Room " + data.roomNumber + ")");
+                } else {
+                    alert("Error: " + data.message);
+                }
+                
+                fetchRooms(); // Refresh the table so we see the new 'Occupied' count
+            } catch (error) {
+                alert("Server is not responding.");
+            }
+        }
+    </script>
+</body>
+</html>
